@@ -55,11 +55,9 @@ footer { text-align: center; padding: 2rem 1rem 1rem; }
 
 <main class="container">
     <div class="product-grid" id="products-container">
-        <!-- Products will be loaded here by JavaScript -->
     </div>
 </main>
 
-<!-- Product Details Modal -->
 <div id="product-modal" class="modal">
     <div class="modal-content">
         <span class="close-btn">&times;</span>
@@ -70,7 +68,6 @@ footer { text-align: center; padding: 2rem 1rem 1rem; }
     </div>
 </div>
 
-<!-- Footer Content Modal (About, Contact, Policies) -->
 <div id="content-modal" class="modal">
     <div class="modal-content">
         <span class="close-btn">&times;</span>
@@ -93,12 +90,135 @@ footer { text-align: center; padding: 2rem 1rem 1rem; }
     import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 
     const firebaseConfig = {
-  apiKey: "AIzaSyAhU04WqCbvdOuM402UlYYvv-LKXjPB3A4",
-  authDomain: "kdnyx-vault.firebaseapp.com",
-  databaseURL: "https://kdnyx-vault-default-rtdb.firebaseio.com",
-  projectId: "kdnyx-vault",
-  storageBucket: "kdnyx-vault.firebasestorage.app",
-  messagingSenderId: "891583984877",
+      apiKey: "AIzaSyAhU04WqCbvdOuM402UlYYvv-LKXjPB3A4",
+      authDomain: "kdnyx-vault.firebaseapp.com",
+      databaseURL: "https://kdnyx-vault-default-rtdb.firebaseio.com",
+      projectId: "kdnyx-vault",
+      storageBucket: "kdnyx-vault.firebasestorage.app",
+      messagingSenderId: "891583984877",
+      appId: "1:891583984877:web:35b8a7e8991e5c75d8c8e4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let allProducts = [];
+
+    const productsContainer = document.getElementById('products-container');
+    const searchBar = document.getElementById('search-bar');
+    const productModal = document.getElementById('product-modal');
+    const contentModal = document.getElementById('content-modal');
+    
+    onValue(ref(db, 'meta/brand'), (snapshot) => {
+        if (snapshot.exists()) {
+            const data = snapshot.val();
+            document.title = data.name || 'User Panel';
+            document.getElementById('brand-name').innerText = data.name || 'Brand Name';
+            document.getElementById('brand-logo').src = data.logoUrl || '';
+            document.getElementById('amazon-notice').innerText = data.amazonText || '';
+            document.getElementById('footer-copyright').innerText = `© 2025 ${data.name || 'Your Brand'}. All rights reserved.`;
+        }
+    });
+
+    onValue(ref(db, 'products'), (snapshot) => {
+        productsContainer.innerHTML = '';
+        allProducts = [];
+        if (snapshot.exists()) {
+            snapshot.forEach(childSnapshot => {
+                const product = { id: childSnapshot.key, ...childSnapshot.val() };
+                allProducts.push(product);
+                displayProduct(product);
+            });
+        } else {
+            productsContainer.innerHTML = '<p>No products found at the moment.</p>';
+        }
+    });
+
+    function displayProduct(product) {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.dataset.id = product.id;
+        card.innerHTML = `<img src="${product.imageUrl}" alt="${product.title}"><h3>${product.title}</h3>`;
+        productsContainer.appendChild(card);
+    }
+
+    searchBar.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        const filteredProducts = allProducts.filter(p => p.title.toLowerCase().includes(searchTerm));
+        
+        productsContainer.innerHTML = '';
+        if (filteredProducts.length > 0) {
+            filteredProducts.forEach(displayProduct);
+        } else {
+            productsContainer.innerHTML = `<p>No products match your search for "${searchTerm}".</p>`;
+        }
+    });
+
+    productsContainer.addEventListener('click', (e) => {
+        const card = e.target.closest('.product-card');
+        if (card) {
+            const product = allProducts.find(p => p.id === card.dataset.id);
+            if (product) {
+                document.getElementById('modal-img').src = product.imageUrl;
+                document.getElementById('modal-title').innerText = product.title;
+                document.getElementById('modal-description').innerText = product.description || 'No description available.';
+                document.getElementById('modal-buy-btn').href = product.affiliateLink;
+                productModal.style.display = 'block';
+            }
+        }
+    });
+
+    document.querySelector('.bottom-menu').addEventListener('click', async (e) => {
+        if (e.target.classList.contains('menu-btn')) {
+            const section = e.target.dataset.section;
+            const titleEl = document.getElementById('content-modal-title');
+            const bodyEl = document.getElementById('content-modal-body');
+            
+            bodyEl.innerHTML = '<p>Loading...</p>';
+            contentModal.style.display = 'block';
+
+            let dbRef;
+            let htmlContent = '';
+
+            try {
+                if (section === 'about') {
+                    titleEl.innerText = 'About Us';
+                    dbRef = ref(db, 'aboutUs');
+                    const snapshot = await get(dbRef);
+                    htmlContent = snapshot.exists() ? `<p>${(snapshot.val().content || '').replace(/\n/g, '<br>')}</p>` : '<p>Content not available.</p>';
+                } else if (section === 'contact') {
+                    titleEl.innerText = 'Contact Us';
+                    dbRef = ref(db, 'meta/contact');
+                    const snapshot = await get(dbRef);
+                    if (snapshot.exists()) {
+                        snapshot.forEach(child => { htmlContent += `<p><strong>${child.val().title}:</strong> ${child.val().value}</p>`; });
+                    } else { htmlContent = '<p>Contact details not available.</p>';}
+                } else if (section === 'policies') {
+                    titleEl.innerText = 'Policies';
+                    dbRef = ref(db, 'policies');
+                    const snapshot = await get(dbRef);
+                    if (snapshot.exists()) {
+                        snapshot.forEach(child => { htmlContent += `<h3>${child.val().title}</h3><p>${child.val().content.replace(/\n/g, '<br>')}</p>`; });
+                    } else { htmlContent = '<p>No policies found.</p>'; }
+                }
+                bodyEl.innerHTML = htmlContent;
+            } catch (error) {
+                bodyEl.innerHTML = '<p>Error loading content.</p>';
+            }
+        }
+    });
+
+    document.querySelectorAll('.modal .close-btn').forEach(btn => {
+        btn.onclick = () => { btn.closest('.modal').style.display = 'none'; }
+    });
+
+    window.onclick = (event) => {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = 'none';
+        }
+    };
+</script>
+</body>
+    </html>  messagingSenderId: "891583984877",
   appId: "1:891583984877:web:35b8a7e8991e5c75d8c8e4"
 };
 
