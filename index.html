@@ -1,106 +1,385 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brand Name</title>
-    <style>
-        :root {
-            --primary-color: #0d0d2b;
-            --secondary-color: #1a1a3a;
-            --accent-color: #00ffff;
-            --glow-color: rgba(0, 255, 255, 0.5);
-            --text-color: #e0e0e0;
-            --glass-bg: rgba(26, 26, 58, 0.6);
-            --border-radius: 15px;
-            --transition-speed: 0.4s;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Panel</title>
+<style>
+:root {
+    --primary-color: #0d0d2b;
+    --secondary-color: #1a1a3a;
+    --accent-cyan: #00ffff;
+    --accent-purple: #9d00ff;
+    --text-color: #e0e0e0;
+    --glow-shadow: 0 0 5px var(--accent-cyan),0 0 10px var(--accent-cyan),0 0 15px var(--accent-cyan);
+    --border-radius: 16px;
+}
+body { background-color: var(--primary-color); color: var(--text-color); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding-top: 120px; }
+header { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; background: rgba(13, 13, 43, 0.8); backdrop-filter: blur(10px); padding: 1rem; text-align: center; box-sizing: border-box; }
+.brand-info { display: flex; align-items: center; justify-content: center; gap: 15px; }
+.brand-info img { height: 40px; border-radius: 50%; }
+.brand-info h1 { margin: 0; font-size: 1.5rem; }
+#amazon-notice { font-size: 0.8rem; opacity: 0.8; margin-top: 5px; }
+#search-bar { width: 80%; max-width: 400px; margin: 1rem auto 0; padding: 10px; border-radius: 8px; border: 1px solid var(--accent-cyan); background: rgba(0, 0, 0, 0.5); color: var(--text-color); transition: all 0.3s ease; display: block; box-sizing: border-box; }
+#search-bar:focus { outline: none; box-shadow: var(--glow-shadow); width: 90%; }
+.container { padding: 1.5rem; }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 1.5rem; }
+.product-card { background: var(--secondary-color); border-radius: var(--border-radius); overflow: hidden; transition: all 0.3s ease; cursor: pointer; text-align: center; }
+.product-card:hover { transform: translateY(-10px); box-shadow: 0 0 15px var(--accent-purple); }
+.product-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.product-card h3 { padding: 0.5rem; font-size: 1rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); animation: fadeIn 0.3s; }
+.modal-content { background: var(--primary-color); margin: 10% auto; padding: 20px; border: 1px solid var(--accent-cyan); width: 90%; max-width: 500px; border-radius: var(--border-radius); position: relative; box-shadow: 0 0 25px var(--accent-purple); animation: slideIn 0.4s; }
+@keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+@keyframes slideIn { from {transform: translateY(-50px);} to {transform: translateY(0);} }
+.close-btn { color: #aaa; position: absolute; top: 10px; right: 25px; font-size: 28px; font-weight: bold; cursor: pointer; }
+.close-btn:hover { color: white; }
+.btn-glow { padding:12px 24px; border-radius:8px; border:none; cursor:pointer; font-weight:bold; transition: all 0.3s ease; background:linear-gradient(45deg,var(--accent-cyan),var(--accent-purple)); color:white; }
+.btn-glow:hover { transform:scale(1.05); }
+footer { text-align: center; padding: 2rem 1rem 1rem; }
+.bottom-menu { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+.menu-btn { background: transparent; color: var(--accent-cyan); border: none; cursor: pointer; font-size: 1rem; padding: 5px 10px; }
+.menu-btn:hover { text-shadow: var(--glow-shadow); }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="brand-info">
+        <img id="brand-logo" src="" alt="Brand Logo">
+        <h1 id="brand-name">Brand Name</h1>
+    </div>
+    <p id="amazon-notice"></p>
+    <input type="text" id="search-bar" placeholder="Search for products...">
+</header>
+
+<main class="container">
+    <div class="product-grid" id="products-container">
+        <!-- Products will be loaded here by JavaScript -->
+    </div>
+</main>
+
+<!-- Product Details Modal -->
+<div id="product-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn">&times;</span>
+        <img id="modal-img" src="" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius: var(--border-radius);">
+        <h2 id="modal-title" style="text-shadow: var(--glow-shadow-purple);"></h2>
+        <p id="modal-description"></p>
+        <a id="modal-buy-btn" href="#" target="_blank" class="btn-glow" style="display:block; text-align:center; text-decoration:none; margin-top: 1rem;">Buy Now</a>
+    </div>
+</div>
+
+<!-- Footer Content Modal (About, Contact, Policies) -->
+<div id="content-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn">&times;</span>
+        <h2 id="content-modal-title" style="text-shadow: var(--glow-shadow-purple);"></h2>
+        <div id="content-modal-body"></div>
+    </div>
+</div>
+
+<footer>
+    <div class="bottom-menu">
+        <button class="menu-btn" data-section="about">About Us</button>
+        <button class="menu-btn" data-section="contact">Contact Us</button>
+        <button class="menu-btn" data-section="policies">Policies</button>
+    </div>
+    <p id="footer-copyright">&copy; 2025 Your Brand. All rights reserved.</p>
+</footer>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhU04WqCbvdOuM402UlYYvv-LKXjPB3A4",
+      authDomain: "kdnyx-vault.firebaseapp.com",
+      databaseURL: "https://kdnyx-vault-default-rtdb.firebaseio.com",
+      projectId: "kdnyx-vault",
+      storageBucket: "kdnyx-vault.firebasestorage.app",
+      messagingSenderId: "891583984877",
+      appId: "1:891583984877:web:35b8a7e8991e5c75d8c8e4"
+    };
+
+    // --- Initialize Firebase and Global Variables ---
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let allProducts = []; // Local cache for all products to enable searching
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Panel</title>
+<style>
+:root {
+    --primary-color: #0d0d2b;
+    --secondary-color: #1a1a3a;
+    --accent-cyan: #00ffff;
+    --accent-purple: #9d00ff;
+    --text-color: #e0e0e0;
+    --glow-shadow: 0 0 5px var(--accent-cyan),0 0 10px var(--accent-cyan),0 0 15px var(--accent-cyan);
+    --border-radius: 16px;
+}
+body { background-color: var(--primary-color); color: var(--text-color); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding-top: 120px; }
+header { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; background: rgba(13, 13, 43, 0.8); backdrop-filter: blur(10px); padding: 1rem; text-align: center; box-sizing: border-box; }
+.brand-info { display: flex; align-items: center; justify-content: center; gap: 15px; }
+.brand-info img { height: 40px; border-radius: 50%; }
+.brand-info h1 { margin: 0; font-size: 1.5rem; }
+#amazon-notice { font-size: 0.8rem; opacity: 0.8; margin-top: 5px; }
+#search-bar { width: 80%; max-width: 400px; margin: 1rem auto 0; padding: 10px; border-radius: 8px; border: 1px solid var(--accent-cyan); background: rgba(0, 0, 0, 0.5); color: var(--text-color); transition: all 0.3s ease; display: block; box-sizing: border-box; }
+#search-bar:focus { outline: none; box-shadow: var(--glow-shadow); width: 90%; }
+.container { padding: 1.5rem; }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 1.5rem; }
+.product-card { background: var(--secondary-color); border-radius: var(--border-radius); overflow: hidden; transition: all 0.3s ease; cursor: pointer; text-align: center; }
+.product-card:hover { transform: translateY(-10px); box-shadow: 0 0 15px var(--accent-purple); }
+.product-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.product-card h3 { padding: 0.5rem; font-size: 1rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); animation: fadeIn 0.3s; }
+.modal-content { background: var(--primary-color); margin: 10% auto; padding: 20px; border: 1px solid var(--accent-cyan); width: 90%; max-width: 500px; border-radius: var(--border-radius); position: relative; box-shadow: 0 0 25px var(--accent-purple); animation: slideIn 0.4s; }
+@keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+@keyframes slideIn { from {transform: translateY(-50px);} to {transform: translateY(0);} }
+.close-btn { color: #aaa; position: absolute; top: 10px; right: 25px; font-size: 28px; font-weight: bold; cursor: pointer; }
+.close-btn:hover { color: white; }
+.btn-glow { padding:12px 24px; border-radius:8px; border:none; cursor:pointer; font-weight:bold; transition: all 0.3s ease; background:linear-gradient(45deg,var(--accent-cyan),var(--accent-purple)); color:white; }
+.btn-glow:hover { transform:scale(1.05); }
+footer { text-align: center; padding: 2rem 1rem 1rem; }
+.bottom-menu { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+.menu-btn { background: transparent; color: var(--accent-cyan); border: none; cursor: pointer; font-size: 1rem; padding: 5px 10px; }
+.menu-btn:hover { text-shadow: var(--glow-shadow); }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="brand-info">
+        <img id="brand-logo" src="" alt="Brand Logo">
+        <h1 id="brand-name">Brand Name</h1>
+    </div>
+    <p id="amazon-notice"></p>
+    <input type="text" id="search-bar" placeholder="Search for products...">
+</header>
+
+<main class="container">
+    <div class="product-grid" id="products-container">
+        <!-- Products will be loaded here by JavaScript -->
+    </div>
+</main>
+
+<!-- Product Details Modal -->
+<div id="product-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn">&times;</span>
+        <img id="modal-img" src="" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius: var(--border-radius);">
+        <h2 id="modal-title" style="text-shadow: var(--glow-shadow-purple);"></h2>
+        <p id="modal-description"></p>
+        <a id="modal-buy-btn" href="#" target="_blank" class="btn-glow" style="display:block; text-align:center; text-decoration:none; margin-top: 1rem;">Buy Now</a>
+    </div>
+</div>
+
+<!-- Footer Content Modal (About, Contact, Policies) -->
+<div id="content-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn">&times;</span>
+        <h2 id="content-modal-title" style="text-shadow: var(--glow-shadow-purple);"></h2>
+        <div id="content-modal-body"></div>
+    </div>
+</div>
+
+<footer>
+    <div class="bottom-menu">
+        <button class="menu-btn" data-section="about">About Us</button>
+        <button class="menu-btn" data-section="contact">Contact Us</button>
+        <button class="menu-btn" data-section="policies">Policies</button>
+    </div>
+    <p id="footer-copyright">&copy; 2025 Your Brand. All rights reserved.</p>
+</footer>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhU04WqCbvdOuM402UlYYvv-LKXjPB3A4",
+      authDomain: "kdnyx-vault.firebaseapp.com",
+      databaseURL: "https://kdnyx-vault-default-rtdb.firebaseio.com",
+      projectId: "kdnyx-vault",
+      storageBucket: "kdnyx-vault.firebasestorage.app",
+      messagingSenderId: "891583984877",
+      appId: "1:891583984877:web:35b8a7e8991e5c75d8c8e4"
+    };
+
+    // --- Initialize Firebase and Global Variables ---
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let allProducts = []; // Local cache for all products to enable searching
+
+    // --- UI Elements ---
+    const productsContainer = document.getElementById('products-container');
+    const searchBar = document.getElementById('search-bar');
+    const productModal = document.getElementById('product-modal');
+    const contentModal = document.getElementById('content-modal');
+    
+    // --- Data Fetching and Display ---
+
+    // Load Brand meta-data
+    onValue(ref(db, 'meta/brand'), (snapshot) => {
+        if (snapshot.exists()) {
+            const data = snapshot.val();
+            document.title = data.name || 'User Panel';
+            document.getElementById('brand-name').innerText = data.name || 'Brand Name';
+            document.getElementById('brand-logo').src = data.logoUrl || '';
+            document.getElementById('amazon-notice').innerText = data.amazonText || '';
+            document.getElementById('footer-copyright').innerText = `© 2025 ${data.name || 'Your Brand'}. All rights reserved.`;
         }
+    });
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Segoe UI', 'Roboto', sans-serif;
-            background-color: var(--primary-color);
-            color: var(--text-color);
-            background: linear-gradient(45deg, var(--primary-color), #2a0a4a);
+    // Load all products initially
+    onValue(ref(db, 'products'), (snapshot) => {
+        productsContainer.innerHTML = ''; // Clear previous products
+        allProducts = []; // Reset local cache
+        if (snapshot.exists()) {
+            snapshot.forEach(childSnapshot => {
+                const product = { id: childSnapshot.key, ...childSnapshot.val() };
+                allProducts.push(product);
+                displayProduct(product);
+            });
+        } else {
+            productsContainer.innerHTML = '<p>No products found at the moment.</p>';
         }
+    });
 
-        .container { padding: 1rem; max-width: 1200px; margin: auto; }
+    // Helper function to create and display a single product card
+    function displayProduct(product) {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.dataset.id = product.id;
+        card.innerHTML = `<img src="${product.imageUrl}" alt="${product.title}"><h3>${product.title}</h3>`;
+        productsContainer.appendChild(card);
+    }
 
-        /* --- Header --- */
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1rem;
-            background: var(--glass-bg);
-            backdrop-filter: blur(10px);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-        }
+    // --- Event Listeners ---
 
-        .brand-logo { display: flex; align-items: center; }
-        .brand-logo img { height: 40px; margin-right: 10px; border-radius: 50%; box-shadow: 0 0 15px var(--glow-color); }
-        .brand-logo h1 { font-size: 1.5rem; color: var(--accent-color); text-shadow: 0 0 10px var(--glow-color); }
-
-        /* --- Hamburger Menu --- */
-        .hamburger { display: block; cursor: pointer; z-index: 2000; }
-        .hamburger div { width: 30px; height: 3px; background-color: var(--accent-color); margin: 6px 0; transition: 0.4s; }
+    // Search functionality
+    searchBar.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        const filteredProducts = allProducts.filter(p => p.title.toLowerCase().includes(searchTerm));
         
-        .nav-menu {
-            position: fixed;
-            left: -100%;
-            top: 0;
-            flex-direction: column;
-            background-color: var(--secondary-color);
-            width: 80%;
-            max-width: 300px;
-            height: 100%;
-            text-align: center;
-            transition: 0.5s;
-            z-index: 1500;
-            padding-top: 5rem;
-            box-shadow: 5px 0 25px rgba(0,0,0,0.5);
+        productsContainer.innerHTML = ''; // Clear container
+        if (filteredProducts.length > 0) {
+            filteredProducts.forEach(displayProduct);
+        } else {
+            productsContainer.innerHTML = `<p>No products match your search for "${searchTerm}".</p>`;
         }
-        .nav-menu.active { left: 0; }
-        .nav-item { padding: 1.5rem; }
-        .nav-link { font-size: 1.2rem; color: var(--text-color); text-decoration: none; transition: 0.3s; }
-        .nav-link:hover { color: var(--accent-color); text-shadow: 0 0 10px var(--glow-color); }
-        
-        .hamburger.active .bar1 { transform: rotate(-45deg) translate(-7px, 6px); }
-        .hamburger.active .bar2 { opacity: 0; }
-        .hamburger.active .bar3 { transform: rotate(45deg) translate(-8px, -8px); }
-        
-        /* --- Search Bar --- */
-        .search-bar {
-            margin: 1rem 0;
-            position: relative;
-        }
-        .search-bar input {
-            width: 100%;
-            padding: 0.8rem 1.5rem;
-            background: var(--glass-bg);
-            border: 1px solid var(--accent-color);
-            border-radius: 50px;
-            color: var(--text-color);
-            font-size: 1rem;
-            transition: var(--transition-speed);
-        }
-        .search-bar input:focus {
-            outline: none;
-            box-shadow: 0 0 15px var(--glow-color);
-        }
+    });
 
-        /* --- Product Grid --- */
-        .product-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 1.5rem;
+    // Product card click to open product modal
+    productsContainer.addEventListener('click', (e) => {
+        const card = e.target.closest('.product-card');
+        if (card) {
+            const product = allProducts.find(p => p.id === card.dataset.id);
+            if (product) {
+                document.getElementById('modal-img').src = product.imageUrl;
+                document.getElementById('modal-title').innerText = product.title;
+                document.getElementById('modal-description').innerText = product.description || 'No description available.';
+                document.getElementById('modal-buy-btn').href = product.affiliateLink;
+                productModal.style.display = 'block';
+            }
         }
-        
-        .product-card {
-            background: var(--glass-bg);
+    });
+
+    // Footer menu button click to open content modal
+    document.querySelector('.bottom-menu').addEventListener('click', async (e) => {
+        if (e.target.classList.contains('menu-btn')) {
+            const section = e.target.dataset.section;
+            const titleEl = document.getElementById('content-modal-title');
+            const bodyEl = document.getElementById('content-modal-body');
+            
+            bodyEl.innerHTML = '<p>Loading...</p>';
+            contentModal.style.display = 'block';
+
+            let dbRef;
+            let htmlContent = '';
+
+            try {
+                if (section === 'about') {
+                    titleEl.innerText = 'About Us';
+                    dbRef = ref(db, 'aboutUs');
+                    const snapshot = await get(dbRef);
+                    if (snapshot.exists()) {
+                        const content = snapshot.val().content || 'Content not available.';
+                        htmlContent = `<p>${content.replace(/\n/g, '<br>')}</p>`;
+                    } else {
+                        htmlContent = '<p>About Us content is not available.</p>';
+                    }
+                } else if (section === 'contact') {
+                    titleEl.innerText = 'Contact Us';
+                    dbRef = ref(db, 'meta/contact');
+                    const snapshot = await get(dbRef);
+                    if (snapshot.exists()) {
+                        snapshot.forEach(child => {
+                            const item = child.val();
+                            htmlContent += `<p><strong>${item.title}:</strong> ${item.value}</p>`;
+                        });
+                    } else {
+                        htmlContent = '<p>Contact details are not available.</p>';
+                    }
+                } else if (section === 'policies') {
+                    titleEl.innerText = 'Policies';
+                    dbRef = ref(db, 'policies');
+                    const snapshot = await get(dbRef);
+                    if (snapshot.exists()) {
+                        snapshot.forEach(child => {
+                            const policy = child.val();
+                            htmlContent += `<h3>${policy.title}</h3><p>${policy.content.replace(/\n/g, '<br>')}</p>`;
+                        });
+                    } else {
+                        htmlContent = '<p>No policies found.</p>';
+                    }
+                }
+                bodyEl.innerHTML = htmlContent;
+            } catch (error) {
+                console.error("Firebase fetch error:", error);
+                bodyEl.innerHTML = '<p>Sorry, there was an error loading the content.</p>';
+            }
+        }
+    });
+
+    // Modal closing logic
+    document.querySelectorAll('.modal .close-btn').forEach(btn => {
+        btn.onclick = () => {
+            btn.closest('.modal').style.display = 'none';
+        }
+    });
+
+    window.onclick = (event) => {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = 'none';
+        }
+    };
+</script>
+</body>
+</html>    // --- UI Elements ---
+    const productsContainer = document.getElementById('products-container');
+    const searchBar = document.getElementById('search-bar');
+    const productModal = document.getElementById('product-modal');
+    const contentModal = document.getElementById('content-modal');
+    
+    // --- Data Fetching and Display ---
+
+    // Load Brand meta-data
+    onValue(ref(db, 'meta/brand'), (snapshot) => {
+        if (snapshot.exists()) {
+            const data = snapshot.val();
+            document.title = data.name || 'User Panel';
+            document.getElementById('brand-name').innerText = data.name || 'Brand Name';
+            document.getElementById('brand-logo').src = data.logoUrl || '';
+            document.getElementById('amazon-notice').innerText = data.amazonText || '';
+            document.getElementById('footer-copyright').innerText = `© 2025 ${data.name || 'Your Brand'}. All rights reserved.`;
+        }
+    });
             backdrop-filter: blur(10px);
             border-radius: var(--border-radius);
             border: 1px solid rgba(255, 255, 255, 0.1);
